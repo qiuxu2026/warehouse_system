@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}射频单元基础信息{% endblock %}
+{% block header %}射频单元基础信息管理{% endblock %}
+{% block content %}
+<style>
+.table-compact {
+    font-size: 0.8rem;
+}
+.table-compact th,
+.table-compact td {
+    padding: 0.3rem 0.5rem;
+    line-height: 1.1;
+    vertical-align: middle;
+}
+.table-compact th {
+    font-weight: 600;
+    background-color: #f8f9fa;
+}
+.table-compact .btn-sm {
+    padding: 0.15rem 0.4rem;
+    font-size: 0.75rem;
+    line-height: 1;
+}
+.table-compact tbody tr:hover {
+    background-color: #f8f9fa;
+}
+.search-box {
+    margin-bottom: 1rem;
+    padding: 1rem;
+    background-color: #f8f9fa;
+    border-radius: 0.25rem;
+}
+</style>
+<div class="card">
+    <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center flex-wrap">
+            <div>
+                <a href="{{ url_for('rru_add') }}" class="btn btn-success"><i class="fas fa-plus"></i> 新增RRU</a>
+                <a href="{{ url_for('rru_export') }}" class="btn btn-info"><i class="fas fa-download"></i> 导出Excel</a>
+                <form method="POST" action="{{ url_for('rru_delete_all') }}" style="display: inline;" onsubmit="return confirm('确认删除全部射频单元数据？此操作不可恢复！');">
+                    <button type="submit" class="btn btn-danger"><i class="fas fa-trash-alt"></i> 一键删除全部</button>
+                </form>
+            </div>
+            <form method="POST" action="{{ url_for('rru_import') }}" enctype="multipart/form-data" style="display: inline;">
+                <label class="btn btn-warning mb-0">
+                    <i class="fas fa-upload"></i> 导入Excel
+                    <input type="file" name="file" id="import-file" style="display: none;" accept=".xlsx,.xls" onchange="this.form.submit()">
+                </label>
+            </form>
+        </div>
+    </div>
+    <div class="card-body">
+        <!-- 搜索框 -->
+        <div class="search-box">
+            <form method="GET" class="row">
+                <div class="col-md-3"><input type="text" name="manufacturer" class="form-control" placeholder="厂家" value="{{ manufacturer }}"></div>
+                <div class="col-md-3"><input type="text" name="model" class="form-control" placeholder="RRU型号" value="{{ model }}"></div>
+                <div class="col-md-3"><input type="text" name="frequency_band" class="form-control" placeholder="频段" value="{{ frequency_band }}"></div>
+                <div class="col-md-3"><input type="text" name="antenna_channels" class="form-control" placeholder="天线通道数 (如2T2R)" value="{{ antenna_channels }}"></div>
+                <div class="col-md-12 mt-2"><button type="submit" class="btn btn-primary"><i class="fas fa-search"></i> 搜索</button></div>
+            </form>
+        </div>
+        <!-- 数据表格 -->
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover table-compact">
+                <thead class="thead-light">
+                    <tr>
+                        <th>厂家</th><th>RRU归类</th><th>RRU型号</th><th>制式</th><th>频段</th><th>天线通道数</th><th>IBW (MHz)</th><th>仓库好件数量</th><th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rru in rru_list %}
+                    <tr>
+                        <td>{{ rru.manufacturer }}</td>
+                        <td>{{ rru.rru_category or '-' }}</td>
+                        <td>{{ rru.model }}</td>
+                        <td>{{ rru.format or '-' }}</td>
+                        <td>{{ rru.frequency_band or '-' }}</td>
+                        <td>{{ rru.antenna_channels or '-' }}</td>
+                        <td>{{ rru.ibw or '-' }}</td>
+                        <td>{{ rru.good_quantity }}</td>
+                        <td>
+                            <a href="{{ url_for('rru_edit', id=rru.id) }}" class="btn btn-sm btn-edit"><i class="fas fa-edit"></i> 编辑</a>
+                            <a href="{{ url_for('rru_delete', id=rru.id) }}" class="btn btn-sm btn-delete" onclick="return confirm('确定删除吗？')"><i class="fas fa-trash"></i> 删除</a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="9" class="text-center">暂无数据，请点击“新增RRU”添加</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

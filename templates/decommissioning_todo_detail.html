@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% block title %}工单详情{% endblock %}
+{% block header %}工单详情{% endblock %}
+{% block content %}
+<div class="card mb-3">
+    <div class="card-header">
+        <strong>{{ work_order.title }}</strong>
+        <span class="float-right">
+            {% if work_order.status == 'pending_maintenance' %}
+            <span class="badge badge-warning">待维护处理</span>
+            {% elif work_order.status == 'pending_review' %}
+            <span class="badge badge-info">待仓库管理员审核</span>
+            {% elif work_order.status == 'approved' %}
+            <span class="badge badge-success">已归档</span>
+            {% endif %}
+        </span>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3"><strong>拆除单位：</strong>{{ work_order.demolition_unit }}</div>
+            <div class="col-md-3"><strong>派单时间：</strong>{{ work_order.dispatch_time.strftime('%Y-%m-%d %H:%M') if work_order.dispatch_time else '' }}</div>
+            <div class="col-md-3"><strong>指派角色：</strong>{{ '维护' if work_order.assigned_to_role == 'maintenance' else '仓库管理员' }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <strong>设备列表（共 {{ items|length }} 台）</strong>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover table-sm mb-0">
+                <thead class="thead-light">
+                    <tr>
+                        <th>设备串号</th><th>设备型号</th><th>厂家</th><th>省内名称</th>
+                        <th>退网时间</th><th>当前状态</th><th>是否拆除</th><th>是否入库</th>
+                        <th>详情</th>
+                        {% if work_order.status == 'pending_maintenance' and current_user.role == 'maintenance' %}
+                        <th>操作</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                    {% set device = item.decommissioned_device %}
+                    <tr>
+                        <td>{{ device.device_serial if device else '' }}</td>
+                        <td>{{ device.device_model if device else '' }}</td>
+                        <td>{{ device.manufacturer if device else '' }}</td>
+                        <td>{{ device.province_name if device else '' }}</td>
+                        <td>{{ device.decommission_time.strftime('%Y-%m-%d') if device and device.decommission_time else '' }}</td>
+                        <td>
+                            {% if device %}
+                            <span class="badge badge-secondary">{{ device.current_status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if item.is_demolished %}
+                            <span class="badge {{ 'badge-success' if item.is_demolished == '是' else 'badge-danger' }}">{{ item.is_demolished }}</span>
+                            {% else %}
+                            <span class="text-muted">未处理</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if item.is_inbound %}
+                            <span class="badge {{ 'badge-success' if item.is_inbound == '是' else 'badge-danger' }}">{{ item.is_inbound }}</span>
+                            {% else %}
+                            <span class="text-muted">未处理</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if item.is_good %}<small>好件:{{ item.is_good }}</small>{% endif %}
+                            {% if item.inbound_person %}<small>入库人:{{ item.inbound_person }}</small>{% endif %}
+                            {% if item.inbound_time %}<small>入库时间:{{ item.inbound_time.strftime('%Y-%m-%d') if item.inbound_time else '' }}</small>{% endif %}
+                            {% if item.remark %}<small>备注:{{ item.remark }}</small>{% endif %}
+                        </td>
+                        {% if work_order.status == 'pending_maintenance' and current_user.role == 'maintenance' %}
+                        <td>
+                            <button class="btn btn-primary btn-sm" onclick="showProcessModal({{ item.id }}, {{ device.id }})"><i class="fas fa-edit"></i> 处理</button>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% if work_order.status == 'pending_maintenance' and current_user.role == 'maintenance' %}
+    <div class="card-footer">
+        <form method="POST" action="{{ url_for('decommissioning_todo_submit_all') }}">
+            <input type="hidden" name="work_order_id" value="{{ work_order.id }}">
+            <button type="submit" class="btn btn-success"><i class="fas fa-check"></i> 提交全部审核</button>
+        </form>
+    </div>
+    {% endif %}
+
+    {% if work_order.status == 'pending_review' and current_user.role == 'warehouse_admin' %}
+    <div class="card-footer">
+        <form method="POST" action="{{ url_for('decommissioning_review_approve') }}" onsubmit="return confirm('确认审核通过并归档该工单？');">
+            <input type="hidden" name="work_order_id" value="{{ work_order.id }}">
+            <button type="submit" class="btn btn-success"><i class="fas fa-check"></i> 审核通过</button>
+        </form>
+        <form method="POST" action="{{ url_for('decommissioning_todo_reject') }}" onsubmit="return confirm('确定驳回该工单？');" style="display:inline;">
+            <input type="hidden" name="work_order_id" value="{{ work_order.id }}">
+            <button type="submit" class="btn btn-warning"><i class="fas fa-undo"></i> 驳回</button>
+        </form>
+    </div>
+    {% endif %}
+</div>
+
+<a href="{{ url_for('decommissioning_todo') }}" class="btn btn-secondary mt-3"><i class="fas fa-arrow-left"></i> 返回代办列表</a>
+
+<!-- 处理弹窗 -->
+<div class="modal fade" id="processModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('decommissioning_todo_process') }}">
+                <input type="hidden" name="work_order_id" value="{{ work_order.id }}">
+                <input type="hidden" name="device_id" id="processDeviceId">
+                <div class="modal-header bg-primary text-white">
+                    <h6 class="modal-title"><i class="fas fa-edit"></i> 处理设备</h6>
+                    <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>是否拆除 <span class="text-danger">*</span></label>
+                        <select name="is_demolished" id="isDemolished" class="form-control form-control-sm" required onchange="toggleFields()">
+                            <option value="">请选择</option>
+                            <option value="是">是</option>
+                            <option value="否">否</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>是否入库 <span class="text-danger">*</span></label>
+                        <select name="is_inbound" id="isInbound" class="form-control form-control-sm" required onchange="toggleFields()">
+                            <option value="">请选择</option>
+                            <option value="是">是</option>
+                            <option value="否">否</option>
+                        </select>
+                    </div>
+                    <div id="goodFields" style="display:none;">
+                        <div class="form-group">
+                            <label>是否好件</label>
+                            <select name="is_good" class="form-control form-control-sm">
+                                <option value="是">是</option>
+                                <option value="否">否</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>入库人</label>
+                            <input type="text" name="inbound_person" class="form-control form-control-sm" placeholder="入库人姓名">
+                        </div>
+                        <div class="form-group">
+                            <label>入库时间</label>
+                            <input type="date" name="inbound_time" class="form-control form-control-sm">
+                        </div>
+                        <div class="form-group">
+                            <label>备注</label>
+                            <textarea name="remark" id="goodRemark" class="form-control form-control-sm" rows="2" placeholder="备注信息"></textarea>
+                        </div>
+                    </div>
+                    <div id="reasonField" style="display:none;">
+                        <div class="form-group">
+                            <label>原因 <span class="text-danger">*</span></label>
+                            <textarea name="remark" id="reasonText" class="form-control form-control-sm" rows="3" placeholder="请填写原因"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary btn-sm">确认提交</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function showProcessModal(itemId, deviceId) {
+    document.getElementById('processDeviceId').value = deviceId;
+    document.getElementById('isDemolished').value = '';
+    document.getElementById('isInbound').value = '';
+    document.getElementById('goodFields').style.display = 'none';
+    document.getElementById('reasonField').style.display = 'none';
+    $('#processModal').modal('show');
+}
+function toggleFields() {
+    var demolished = document.getElementById('isDemolished').value;
+    var inbound = document.getElementById('isInbound').value;
+    var goodRemark = document.getElementById('goodRemark');
+    var reasonText = document.getElementById('reasonText');
+    if (demolished === '是' && inbound === '是') {
+        document.getElementById('goodFields').style.display = 'block';
+        document.getElementById('reasonField').style.display = 'none';
+        goodRemark.disabled = false;
+        reasonText.disabled = true;
+        reasonText.required = false;
+    } else if (demolished !== '' && inbound !== '') {
+        document.getElementById('goodFields').style.display = 'none';
+        document.getElementById('reasonField').style.display = 'block';
+        goodRemark.disabled = true;
+        reasonText.disabled = false;
+        reasonText.required = true;
+    } else {
+        document.getElementById('goodFields').style.display = 'none';
+        document.getElementById('reasonField').style.display = 'none';
+        goodRemark.disabled = true;
+        reasonText.disabled = true;
+    }
+}
+</script>
+{% endblock %}

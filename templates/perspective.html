@@ -1,0 +1,462 @@
+{% extends "base.html" %}
+{% block title %}透视图{% endblock %}
+{% block header %}数据透视分析{% endblock %}
+{% block content %}
+
+<style>
+.perspective-tabs { border-bottom: 2px solid #e0e0e0; margin-bottom: 16px; }
+.perspective-tabs .nav-link {
+    border: none; color: #666; font-weight: 500; padding: 6px 14px; font-size: 0.8rem;
+    border-radius: 6px 6px 0 0; margin-right: 3px; transition: all 0.2s;
+}
+.perspective-tabs .nav-link:hover { color: #4a6cf7; background: #f0f4ff; }
+.perspective-tabs .nav-link.active { color: #fff; background: linear-gradient(135deg, #4a6cf7, #6c8cff); }
+
+.pivot-card {
+    border: 1px solid #e8ecf1; border-radius: 8px; margin-bottom: 16px;
+    overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+.pivot-card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff; padding: 8px 14px; font-weight: 600; font-size: 0.8rem;
+    display: flex; align-items: center; justify-content: space-between;
+}
+.pivot-card-header .badge-count {
+    background: rgba(255,255,255,0.25); padding: 2px 10px; border-radius: 16px;
+    font-size: 0.72rem; font-weight: 400;
+}
+.pivot-card-body { padding: 10px; background: #fff; }
+.pivot-table {
+    width: 100%; border-collapse: collapse; font-size: 0.72rem;
+}
+.pivot-table th, .pivot-table td {
+    padding: 4px 7px; border: 1px solid #e8ecf1; text-align: center !important;
+    white-space: nowrap; vertical-align: middle;
+}
+.pivot-table thead th {
+    background: #f0f4ff; color: #4a5568; font-weight: 600; position: sticky; top: 0;
+}
+.pivot-table .row-header { background: #f7fafc; font-weight: 600; color: #2d3748; text-align: left; }
+.pivot-table .total-row { background: #edf2f7; font-weight: 700; }
+.pivot-table .total-col { background: #edf2f7; font-weight: 700; }
+.pivot-table tbody tr:hover { background: #f0f4ff; }
+.pivot-table tbody tr.total-row:hover { background: #e2e8f0; }
+
+.chart-row { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 16px; }
+.chart-col { flex: 1; min-width: 340px; }
+.chart-card {
+    border: 1px solid #e8ecf1; border-radius: 8px; overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+.chart-card-header {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    color: #fff; padding: 8px 14px; font-weight: 600; font-size: 0.8rem;
+}
+.chart-card-body { padding: 12px; background: #fff; }
+.chart-card-body canvas { height: 240px !important; max-height: 240px; }
+
+.outbound-table { width: 100%; border-collapse: collapse; font-size: 0.72rem; }
+.outbound-table th, .outbound-table td {
+    padding: 5px 10px; border: 1px solid #e8ecf1; text-align: center !important;
+}
+.outbound-table th { background: #f0f4ff; color: #4a5568; font-weight: 600; }
+.outbound-table tbody tr:hover { background: #f0f4ff; }
+.outbound-table .rank-col { width: 40px; font-weight: 700; color: #4a6cf7; }
+
+.empty-state { text-align: center; padding: 24px 16px; color: #a0aec0; font-size: 0.8rem; }
+.empty-state i { font-size: 2rem; display: block; margin-bottom: 8px; }
+
+@media (max-width: 768px) {
+    .chart-col { min-width: 100%; }
+    .pivot-table { font-size: 0.65rem; }
+    .pivot-table th, .pivot-table td { padding: 3px 4px; }
+}
+</style>
+
+<!-- 标签页导航 -->
+<ul class="nav nav-tabs perspective-tabs" id="perspectiveTabs" role="tablist">
+    <li class="nav-item">
+        <a class="nav-link active" data-toggle="tab" href="#tab-inbound" role="tab">
+            <i class="fas fa-boxes"></i> 入库设备透视表
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" data-toggle="tab" href="#tab-outbound" role="tab">
+            <i class="fas fa-truck-loading"></i> 出库调拨透视表
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" data-toggle="tab" href="#tab-decommissioning" role="tab">
+            <i class="fas fa-chart-pie"></i> 退网设备扇形图
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" data-toggle="tab" href="#tab-online" role="tab">
+            <i class="fas fa-network-wired"></i> 在网设备透视表
+        </a>
+    </li>
+</ul>
+
+<div class="tab-content">
+<!-- ========== 入库设备透视表 ========== -->
+<div class="tab-pane fade show active" id="tab-inbound" role="tabpanel">
+    <div class="pivot-card">
+        <div class="pivot-card-header">
+            <span><i class="fas fa-signal"></i> 4G 入库设备透视表</span>
+            <span class="badge-count">共 {{ inbound_4g.count }} 台</span>
+        </div>
+        <div class="pivot-card-body">
+            {% if inbound_4g.manufacturers %}
+            <div class="table-responsive">
+                <table class="pivot-table">
+                    <thead>
+                        <tr>
+                            <th style="text-align:left;">设备类型 \ 厂家</th>
+                            {% for mfr in inbound_4g.manufacturers %}
+                            <th>{{ mfr }}</th>
+                            {% endfor %}
+                            <th class="total-col">合计</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for dt in DEVICE_TYPES %}
+                        <tr>
+                            <td class="row-header">{{ dt }}</td>
+                            {% for mfr in inbound_4g.manufacturers %}
+                            <td>{{ inbound_4g.pivot[dt][mfr] if inbound_4g.pivot[dt][mfr] > 0 else '-' }}</td>
+                            {% endfor %}
+                            <td class="total-col">{{ inbound_4g.pivot[dt]._total if inbound_4g.pivot[dt]._total > 0 else '-' }}</td>
+                        </tr>
+                        {% endfor %}
+                        <tr class="total-row">
+                            <td>合计</td>
+                            {% for mfr in inbound_4g.manufacturers %}
+                            <td>{{ inbound_4g.col_totals[mfr] if inbound_4g.col_totals[mfr] > 0 else '-' }}</td>
+                            {% endfor %}
+                            <td>{{ inbound_4g.col_totals._total }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state"><i class="fas fa-inbox"></i><p>暂无 4G 入库设备数据</p></div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="pivot-card">
+        <div class="pivot-card-header">
+            <span><i class="fas fa-signal"></i> 5G 入库设备透视表</span>
+            <span class="badge-count">共 {{ inbound_5g.count }} 台</span>
+        </div>
+        <div class="pivot-card-body">
+            {% if inbound_5g.manufacturers %}
+            <div class="table-responsive">
+                <table class="pivot-table">
+                    <thead>
+                        <tr>
+                            <th style="text-align:left;">设备类型 \ 厂家</th>
+                            {% for mfr in inbound_5g.manufacturers %}
+                            <th>{{ mfr }}</th>
+                            {% endfor %}
+                            <th class="total-col">合计</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for dt in DEVICE_TYPES %}
+                        <tr>
+                            <td class="row-header">{{ dt }}</td>
+                            {% for mfr in inbound_5g.manufacturers %}
+                            <td>{{ inbound_5g.pivot[dt][mfr] if inbound_5g.pivot[dt][mfr] > 0 else '-' }}</td>
+                            {% endfor %}
+                            <td class="total-col">{{ inbound_5g.pivot[dt]._total if inbound_5g.pivot[dt]._total > 0 else '-' }}</td>
+                        </tr>
+                        {% endfor %}
+                        <tr class="total-row">
+                            <td>合计</td>
+                            {% for mfr in inbound_5g.manufacturers %}
+                            <td>{{ inbound_5g.col_totals[mfr] if inbound_5g.col_totals[mfr] > 0 else '-' }}</td>
+                            {% endfor %}
+                            <td>{{ inbound_5g.col_totals._total }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state"><i class="fas fa-inbox"></i><p>暂无 5G 入库设备数据</p></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- ========== 出库调拨透视表 ========== -->
+<div class="tab-pane fade" id="tab-outbound" role="tabpanel">
+    <div class="pivot-card">
+        <div class="pivot-card-header">
+            <span><i class="fas fa-clipboard-list"></i> 出库设备「未调拨」统计（按工程项目经理）</span>
+            <span class="badge-count">共 {{ outbound_total }} 台未调拨</span>
+        </div>
+        <div class="pivot-card-body">
+            {% if outbound_pm_list %}
+            <div class="table-responsive">
+                <table class="outbound-table">
+                    <thead>
+                        <tr>
+                            <th class="rank-col">#</th>
+                            <th>工程项目经理</th>
+                            <th>总出库数量</th>
+                            <th>未调拨数量</th>
+                            <th>未调拨占比</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for pm, cnt, total in outbound_pm_list %}
+                        <tr>
+                            <td class="rank-col">{{ loop.index }}</td>
+                            <td style="text-align:left;">{{ pm }}</td>
+                            <td>{{ total }}</td>
+                            <td><strong>{{ cnt }}</strong></td>
+                            <td>{{ "%.1f"|format(cnt / total * 100) if total > 0 else 0 }}%</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state"><i class="fas fa-check-circle"></i><p>暂无未调拨设备，所有出库设备均已调拨</p></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- ========== 退网设备扇形图 ========== -->
+<div class="tab-pane fade" id="tab-decommissioning" role="tabpanel">
+    <div class="chart-row">
+        <div class="chart-col">
+            <div class="chart-card">
+                <div class="chart-card-header">
+                    <i class="fas fa-clock"></i> 退网待拆未派单（按区县）
+                </div>
+                <div class="chart-card-body">
+                    {% if district_counts_1 %}
+                    <canvas id="pieChart1"></canvas>
+                    {% else %}
+                    <div class="empty-state"><i class="fas fa-inbox"></i><p>暂无退网待拆未派单数据</p></div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="chart-col">
+            <div class="chart-card">
+                <div class="chart-card-header">
+                    <i class="fas fa-tasks"></i> 已派单待处理（按区县）
+                </div>
+                <div class="chart-card-body">
+                    {% if district_counts_2 %}
+                    <canvas id="pieChart2"></canvas>
+                    {% else %}
+                    <div class="empty-state"><i class="fas fa-inbox"></i><p>暂无已派单待处理数据</p></div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========== 在网设备透视表 ========== -->
+<div class="tab-pane fade" id="tab-online" role="tabpanel">
+    <div class="pivot-card">
+        <div class="pivot-card-header">
+            <span><i class="fas fa-broadcast-tower"></i> 4G 在网设备透视表</span>
+            <span class="badge-count">共 {{ online_4g.count }} 台</span>
+        </div>
+        <div class="pivot-card-body">
+            {% if online_4g.manufacturers %}
+            <div class="table-responsive">
+                <table class="pivot-table">
+                    <thead>
+                        <tr>
+                            <th style="text-align:left;">设备类型 \ 厂家</th>
+                            {% for mfr in online_4g.manufacturers %}
+                            <th>{{ mfr }}</th>
+                            {% endfor %}
+                            <th class="total-col">合计</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for dt in DEVICE_TYPES %}
+                        <tr>
+                            <td class="row-header">{{ dt }}</td>
+                            {% for mfr in online_4g.manufacturers %}
+                            <td>{{ online_4g.pivot[dt][mfr] if online_4g.pivot[dt][mfr] > 0 else '-' }}</td>
+                            {% endfor %}
+                            <td class="total-col">{{ online_4g.pivot[dt]._total if online_4g.pivot[dt]._total > 0 else '-' }}</td>
+                        </tr>
+                        {% endfor %}
+                        <tr class="total-row">
+                            <td>合计</td>
+                            {% for mfr in online_4g.manufacturers %}
+                            <td>{{ online_4g.col_totals[mfr] if online_4g.col_totals[mfr] > 0 else '-' }}</td>
+                            {% endfor %}
+                            <td>{{ online_4g.col_totals._total }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state"><i class="fas fa-inbox"></i><p>暂无 4G 在网设备数据</p></div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="pivot-card">
+        <div class="pivot-card-header">
+            <span><i class="fas fa-broadcast-tower"></i> 5G 在网设备透视表</span>
+            <span class="badge-count">共 {{ online_5g.count }} 台</span>
+        </div>
+        <div class="pivot-card-body">
+            {% if online_5g.manufacturers %}
+            <div class="table-responsive">
+                <table class="pivot-table">
+                    <thead>
+                        <tr>
+                            <th style="text-align:left;">设备类型 \ 厂家</th>
+                            {% for mfr in online_5g.manufacturers %}
+                            <th>{{ mfr }}</th>
+                            {% endfor %}
+                            <th class="total-col">合计</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for dt in DEVICE_TYPES %}
+                        <tr>
+                            <td class="row-header">{{ dt }}</td>
+                            {% for mfr in online_5g.manufacturers %}
+                            <td>{{ online_5g.pivot[dt][mfr] if online_5g.pivot[dt][mfr] > 0 else '-' }}</td>
+                            {% endfor %}
+                            <td class="total-col">{{ online_5g.pivot[dt]._total if online_5g.pivot[dt]._total > 0 else '-' }}</td>
+                        </tr>
+                        {% endfor %}
+                        <tr class="total-row">
+                            <td>合计</td>
+                            {% for mfr in online_5g.manufacturers %}
+                            <td>{{ online_5g.col_totals[mfr] if online_5g.col_totals[mfr] > 0 else '-' }}</td>
+                            {% endfor %}
+                            <td>{{ online_5g.col_totals._total }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state"><i class="fas fa-inbox"></i><p>暂无 5G 在网设备数据</p></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// 扇形图颜色方案
+const palette = ['#4a6cf7','#f5576c','#36b37e','#ff8f3c','#a855f7','#06b6d4','#f59e0b','#ec4899','#10b981','#6366f1','#f43f5e','#0ea5e9','#84cc16','#e11d48','#8b5cf6'];
+
+var chart1 = null, chart2 = null;
+
+// 自定义插件：在扇形图上绘制数据标签
+const pieLabelPlugin = {
+    id: 'pieLabels',
+    afterDraw: function(chart) {
+        var ctx = chart.ctx;
+        ctx.save();
+        chart.data.datasets.forEach(function(dataset, i) {
+            var meta = chart.getDatasetMeta(i);
+            if (meta.hidden) return;
+            var total = dataset.data.reduce(function(a, b) { return a + b; }, 0);
+            meta.data.forEach(function(element, index) {
+                var value = dataset.data[index];
+                if (value === 0) return;
+                var pct = (value / total * 100).toFixed(1);
+                var angle = (element.startAngle + element.endAngle) / 2;
+                var radius = element.outerRadius * 0.68;
+                var x = element.x + Math.cos(angle) * radius;
+                var y = element.y + Math.sin(angle) * radius;
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 11px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(value, x, y - 7);
+                ctx.font = '9px sans-serif';
+                ctx.fillText('(' + pct + '%)', x, y + 8);
+            });
+        });
+        ctx.restore();
+    }
+};
+
+var chartOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+        legend: { position: 'bottom', labels: { padding: 10, usePointStyle: true, pointStyleWidth: 8, font: { size: 10 } } },
+        tooltip: { callbacks: { label: function(ctx) { return ctx.label + ': ' + ctx.parsed + ' 台'; } } }
+    }
+};
+
+document.addEventListener('DOMContentLoaded', function() {
+    // 扇形图1：退网待拆未派单
+    {% if district_counts_1 %}
+    var ctx1 = document.getElementById('pieChart1');
+    if (ctx1) {
+        chart1 = new Chart(ctx1, {
+            type: 'pie',
+            data: {
+                labels: {{ district_counts_1.keys()|list|tojson }},
+                datasets: [{
+                    data: {{ district_counts_1.values()|list|tojson }},
+                    backgroundColor: palette.slice(0, {{ district_counts_1|length }}),
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: chartOptions,
+            plugins: [pieLabelPlugin]
+        });
+    }
+    {% endif %}
+
+    // 扇形图2：已派单待处理
+    {% if district_counts_2 %}
+    var ctx2 = document.getElementById('pieChart2');
+    if (ctx2) {
+        chart2 = new Chart(ctx2, {
+            type: 'pie',
+            data: {
+                labels: {{ district_counts_2.keys()|list|tojson }},
+                datasets: [{
+                    data: {{ district_counts_2.values()|list|tojson }},
+                    backgroundColor: palette.slice(0, {{ district_counts_2|length }}),
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: chartOptions,
+            plugins: [pieLabelPlugin]
+        });
+    }
+    {% endif %}
+
+    // 切到扇形图tab时触发resize
+    document.querySelectorAll('a[data-toggle="tab"]').forEach(function(tab) {
+        tab.addEventListener('shown.bs.tab', function(e) {
+            if (e.target.getAttribute('href') === '#tab-decommissioning') {
+                if (chart1) chart1.resize();
+                if (chart2) chart2.resize();
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

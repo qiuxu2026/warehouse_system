@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}仪表板 - 仓库管理系统{% endblock %}
+{% block header %}仓库管理系统仪表板{% endblock %}
+{% block content %}
+<div class="row">
+    <!-- 模块1 -->
+    <div class="col-12">
+        <div class="card module-card">
+            <div class="module-header"><h5 class="mb-0"><i class="fas fa-chart-line"></i> 模块一：透视图</h5></div>
+            <div class="module-body">
+                <div class="alert alert-info mb-0">
+                    <i class="fas fa-info-circle"></i> 透视图模块正在开发中，敬请期待...
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- 模块2 -->
+    <div class="col-12">
+        <div class="card module-card">
+            <div class="module-header"><h5 class="mb-0"><i class="fas fa-plug"></i> 模块二：板卡基础信息</h5></div>
+            <div class="module-body">
+                <a href="{{ url_for('board_list') }}" class="btn btn-primary">进入管理 <i class="fas fa-arrow-right"></i></a>
+            </div>
+        </div>
+    </div>
+    <!-- 模块3-6：预留 -->
+    <div class="col-12 col-md-6">
+        <div class="card module-card">
+            <div class="module-header"><h5 class="mb-0"><i class="fas fa-microchip"></i> 模块三：射频单元基础信息</h5></div>
+            <div class="module-body">
+                <a href="{{ url_for('rru_list') }}" class="btn btn-primary">进入管理 <i class="fas fa-arrow-right"></i></a>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6">
+        <div class="card module-card">
+            <div class="module-header"><h5 class="mb-0"><i class="fas fa-server"></i> 模块四：其他硬件基础信息</h5></div>
+            <div class="module-body">
+                <a href="{{ url_for('other_hardware_list') }}" class="btn btn-primary">进入管理 <i class="fas fa-arrow-right"></i></a>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6">
+        <div class="card module-card">
+            <div class="module-header"><h5 class="mb-0"><i class="fas fa-warehouse"></i> 模块五：仓库管理</h5></div>
+            <div class="module-body"><span class="badge badge-warning">开发中</span></div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6">
+        <div class="card module-card">
+            <div class="module-header"><h5 class="mb-0"><i class="fas fa-trash-alt"></i> 模块六：退网设备管理</h5></div>
+            <div class="module-body"><span class="badge badge-warning">开发中</span></div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6">
+        <div class="card module-card">
+            <div class="module-header"><h5 class="mb-0"><i class="fas fa-network-wired"></i> 模块七：在网设备管理</h5></div>
+            <div class="module-body">
+                <a href="{{ url_for('online_device_list') }}" class="btn btn-primary">进入管理 <i class="fas fa-arrow-right"></i></a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

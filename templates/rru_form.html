@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block header %}{{ title }}{% endblock %}
+{% block content %}
+<div class="card">
+    <div class="card-body">
+        <form method="POST">
+            <div class="form-group"><label>厂家 *</label><input type="text" name="manufacturer" class="form-control" value="{{ rru.manufacturer if rru else '' }}" required></div>
+            <div class="form-group"><label>RRU归类</label><input type="text" name="rru_category" class="form-control" value="{{ rru.rru_category if rru else '' }}"></div>
+            <div class="form-group"><label>RRU型号 *</label><input type="text" name="model" class="form-control" value="{{ rru.model if rru else '' }}" required></div>
+            <div class="form-group"><label>制式</label><input type="text" name="format" class="form-control" value="{{ rru.format if rru else '' }}"></div>
+            <div class="form-group"><label>频段</label><input type="text" name="frequency_band" class="form-control" value="{{ rru.frequency_band if rru else '' }}"></div>
+            <div class="form-group"><label>天线通道数</label><input type="text" name="antenna_channels" class="form-control" placeholder="如2T2R" value="{{ rru.antenna_channels if rru else '' }}"></div>
+            <div class="form-group"><label>IBW (MHz)</label><input type="number" name="ibw" class="form-control" value="{{ rru.ibw if rru else '' }}"></div>
+            <button type="submit" class="btn btn-primary">保存</button>
+            <a href="{{ url_for('rru_list') }}" class="btn btn-secondary">取消</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

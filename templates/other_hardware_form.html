@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{% if hardware %}编辑其他硬件基础信息{% else %}新增其他硬件基础信息{% endif %}{% endblock %}
+{% block header %}{% if hardware %}编辑其他硬件基础信息{% else %}新增其他硬件基础信息{% endif %}{% endblock %}
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h4 class="mb-0">{% if hardware %}编辑其他硬件基础信息{% else %}新增其他硬件基础信息{% endif %}</h4>
+    </div>
+    <div class="card-body">
+        <form method="POST">
+            <div class="form-row">
+                <div class="form-group col-md-6">
+                    <label for="manufacturer">厂家 *</label>
+                    <input type="text" class="form-control" id="manufacturer" name="manufacturer" value="{{ hardware.manufacturer if hardware else '' }}" required>
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="device_type">设备类型 *</label>
+                    <input type="text" class="form-control" id="device_type" name="device_type" value="{{ hardware.device_type if hardware else '' }}" required>
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="device_model">设备型号 *</label>
+                    <input type="text" class="form-control" id="device_model" name="device_model" value="{{ hardware.device_model if hardware else '' }}" required>
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="remark">制式</label>
+                    <input type="text" class="form-control" id="remark" name="remark" value="{{ hardware.remark if hardware else '' }}">
+                </div>
+            </div>
+            <div class="form-group">
+                <button type="submit" class="btn btn-primary">{% if hardware %}保存修改{% else %}确认添加{% endif %}</button>
+                <a href="{{ url_for('other_hardware_list') }}" class="btn btn-secondary">取消</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+

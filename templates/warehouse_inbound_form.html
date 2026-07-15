@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block header %}{{ title }}{% endblock %}
+{% block content %}
+<div class="card">
+    <div class="card-body">
+        <form method="POST">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label>设备类型 *</label>
+                        <input type="text" name="board_type" class="form-control" value="{{ device.board_type if device else '' }}" required>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label>厂家 *</label>
+                        <input type="text" name="manufacturer" class="form-control" value="{{ device.manufacturer if device else '' }}" required>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label>设备型号 *</label>
+                        <input type="text" name="device_model" class="form-control" value="{{ device.device_model if device else '' }}" required>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label>设备串号 *</label>
+                        <input type="text" name="device_serial" id="device_serial" class="form-control" value="{{ device.device_serial if device else '' }}" required>
+                        <small class="form-text text-muted">设备串号必须唯一，重复的串号将自动覆盖原有设备信息</small>
+                        <div id="serial-warning" class="alert alert-warning mt-2" style="display: none;">
+                            <i class="fas fa-exclamation-triangle"></i> 设备串号已存在，保存后将自动覆盖该设备信息
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label>制式</label>
+                        <input type="text" name="device_type" class="form-control" value="{{ device.device_type if device else '' }}">
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label>资产编码</label>
+                        <input type="text" name="asset_code" class="form-control" value="{{ device.asset_code if device else '' }}">
+                    </div>
+                </div>
+                <div class="col-md-12">
+                    <div class="form-group">
+                        <label>备注</label>
+                        <textarea name="remarks" class="form-control" rows="3">{{ device.remarks if device else '' }}</textarea>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label>是否好件 *</label>
+                        <select name="is_good" class="form-control" required>
+                            <option value="是" {% if device and device.is_good == '是' %}selected{% endif %}>是</option>
+                            <option value="否" {% if device and device.is_good == '否' %}selected{% endif %}>否</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label>入库退网站点</label>
+                        <input type="text" name="inbound_site" class="form-control" value="{{ device.inbound_site if device else '' }}">
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label>入库人</label>
+                        <input type="text" name="inbound_person" class="form-control" value="{{ device.inbound_person if device else '' }}">
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label>入库时间</label>
+                        <input type="date" name="inbound_time" class="form-control" value="{{ device.inbound_time.strftime('%Y-%m-%d') if device and device.inbound_time else '' }}">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-group mt-4">
+                <button type="submit" class="btn btn-success">
+                    <i class="fas fa-save"></i> 保存
+                </button>
+                <a href="{{ url_for('warehouse_inbound_list') }}" class="btn btn-secondary">取消</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+// 设备串号重复检测功能
+document.addEventListener('DOMContentLoaded', function() {
+    const deviceSerialInput = document.getElementById('device_serial');
+    const serialWarning = document.getElementById('serial-warning');
+    const originalSerial = '{{ device.device_serial if device else "" }}';
+    
+    // 防抖函数，避免频繁请求
+    let debounceTimer;
+    deviceSerialInput.addEventListener('input', function() {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(checkSerialDuplicate, 500);
+    });
+    
+    function checkSerialDuplicate() {
+        const serial = deviceSerialInput.value.trim();
+        
+        // 如果设备串号为空或与原始值相同，隐藏警告
+        if (!serial || serial === originalSerial) {
+            serialWarning.style.display = 'none';
+            return;
+        }
+        
+        // 检查设备串号是否重复
+        fetch(`/api/check_serial?serial=${encodeURIComponent(serial)}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.exists) {
+                    serialWarning.style.display = 'block';
+                } else {
+                    serialWarning.style.display = 'none';
+                }
+            })
+            .catch(error => {
+                console.error('检查设备串号时出错:', error);
+            });
+    }
+    
+    // 表单提交前确认重复覆盖
+    const form = document.querySelector('form');
+    form.addEventListener('submit', function(e) {
+        const serial = deviceSerialInput.value.trim();
+        
+        if (serial && serial !== originalSerial) {
+            // 检查是否重复
+            fetch(`/api/check_serial?serial=${encodeURIComponent(serial)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.exists) {
+                        const confirmMessage = `设备串号 "${serial}" 已存在，确定要覆盖该设备信息吗？`;
+                        if (!confirm(confirmMessage)) {
+                            e.preventDefault();
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('检查设备串号时出错:', error);
+                });
+        }
+    });
+});
+</script>
+{% endblock %}

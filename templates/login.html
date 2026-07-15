@@ -1,0 +1,130 @@
+{% extends "guest_base.html" %}
+{% block title %}登录 - 仓库管理系统{% endblock %}
+{% block content %}
+<style>
+.system-title {
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin-bottom: 0;
+}
+.system-subtitle {
+    font-size: 0.9rem;
+    opacity: 0.85;
+}
+.login-card {
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+}
+.login-card .card-header {
+    padding: 1.5rem 1.5rem 1rem;
+    text-align: center;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    color: #fff;
+}
+.login-card .card-body {
+    padding: 2rem;
+}
+.login-card .form-control {
+    border-radius: 8px;
+    padding: 0.6rem 1rem;
+    border: 1px solid #dce1e8;
+    transition: border-color 0.3s, box-shadow 0.3s;
+}
+.login-card .form-control:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102,126,234,0.15);
+}
+.login-card .btn-login {
+    border-radius: 8px;
+    padding: 0.65rem;
+    font-size: 1.05rem;
+    font-weight: 600;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+.login-card .btn-login:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(102,126,234,0.4);
+}
+.login-card .btn-register {
+    border-radius: 8px;
+    padding: 0.65rem;
+    font-size: 1.05rem;
+    font-weight: 600;
+    border: 2px solid #667eea;
+    color: #667eea;
+    background: transparent;
+    transition: all 0.2s;
+}
+.login-card .btn-register:hover {
+    background: #667eea;
+    color: #fff;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(102,126,234,0.3);
+}
+.login-card .input-group-text {
+    background: #f8f9fa;
+    border-radius: 8px 0 0 8px;
+    border: 1px solid #dce1e8;
+    border-right: none;
+}
+.login-card .input-group .form-control {
+    border-radius: 0 8px 8px 0;
+}
+</style>
+<div class="row justify-content-center">
+    <div class="col-md-5 col-lg-4">
+        <div class="card login-card">
+            <div class="card-header">
+                <div class="system-title"><i class="fas fa-warehouse"></i> 仓库管理系统</div>
+                <div class="system-subtitle">Warehouse Management System</div>
+            </div>
+            <div class="card-body">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} alert-dismissible fade show py-2">
+                                {{ message }}
+                                <button type="button" class="close" data-dismiss="alert">&times;</button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+                <form method="POST">
+                    <div class="form-group">
+                        <label class="text-muted small"><i class="fas fa-user"></i> 用户名</label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-user"></i></span>
+                            </div>
+                            <input type="text" name="username" class="form-control" placeholder="请输入用户名" required autofocus>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="text-muted small"><i class="fas fa-lock"></i> 密码</label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                            </div>
+                            <input type="password" name="password" class="form-control" placeholder="请输入密码" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-login btn-block text-white">
+                        <i class="fas fa-sign-in-alt"></i> 登 录
+                    </button>
+                </form>
+                <hr class="my-3">
+                <a href="{{ url_for('register') }}" class="btn btn-register btn-block">
+                    <i class="fas fa-user-plus"></i> 注册申请
+                </a>
+                <p class="text-center text-muted small mt-3 mb-0">
+                    默认管理员：admin / admin123
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

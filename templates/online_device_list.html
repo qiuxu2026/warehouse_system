@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}在网设备管理{% endblock %}
+{% block header %}在网设备管理{% endblock %}
+{% block content %}
+<style>
+.table-compact {
+    font-size: 0.8rem;
+    table-layout: fixed;
+}
+.table-compact th,
+.table-compact td {
+    padding: 0.3rem 0.5rem;
+    line-height: 1.1;
+    vertical-align: middle;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.table-compact th {
+    font-weight: 600;
+    background-color: #f8f9fa;
+    position: relative;
+    user-select: none;
+}
+.table-compact td {
+    max-width: 0;
+}
+.table-compact th::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 5px;
+    cursor: col-resize;
+    background: transparent;
+}
+.table-compact th:hover::after {
+    background: #007bff;
+}
+.table-compact th.resizing::after {
+    background: #0056b3;
+}
+.table-compact .btn-sm {
+    padding: 0.15rem 0.4rem;
+    font-size: 0.75rem;
+    line-height: 1;
+    white-space: nowrap;
+}
+.table-compact tbody tr:hover {
+    background-color: #f8f9fa;
+}
+.table-compact td .btn {
+    margin-right: 0.25rem;
+}
+.table-compact td .btn:last-child {
+    margin-right: 0;
+}
+.search-box {
+    margin-bottom: 1rem;
+    padding: 1rem;
+    background-color: #f8f9fa;
+    border-radius: 0.25rem;
+}
+.pagination {
+    margin-bottom: 0;
+}
+</style>
+<div class="card">
+    <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center flex-wrap">
+            <div>
+                <a href="{{ url_for('online_device_add') }}" class="btn btn-success btn-sm"><i class="fas fa-plus"></i> 新增在网设备</a>
+                <a href="{{ url_for('online_device_export') }}" class="btn btn-info btn-sm"><i class="fas fa-download"></i> 导出Excel</a>
+                <form method="POST" action="{{ url_for('online_device_import') }}" enctype="multipart/form-data" style="display: inline;">
+                    <label class="btn btn-warning btn-sm mb-0">
+                        <i class="fas fa-upload"></i> 导入Excel
+                        <input type="file" name="file" style="display: none;" accept=".xlsx,.xls" onchange="this.form.submit()">
+                    </label>
+                </form>
+            </div>
+            <form method="POST" action="{{ url_for('online_device_delete_all') }}" onsubmit="return confirm('确定要删除所有在网设备数据吗？此操作不可恢复！');">
+                <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-trash-alt"></i> 一键删除全部数据</button>
+            </form>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="search-box">
+            <form method="GET" class="row">
+                <div class="col-md-2 col-sm-4 mb-2">
+                    <input type="text" name="manufacturer" class="form-control form-control-sm" placeholder="厂家" value="{{ manufacturer }}">
+                </div>
+                <div class="col-md-2 col-sm-4 mb-2">
+                    <input type="text" name="ne_name" class="form-control form-control-sm" placeholder="网元名称" value="{{ ne_name }}">
+                </div>
+                <div class="col-md-2 col-sm-4 mb-2">
+                    <input type="text" name="site_name" class="form-control form-control-sm" placeholder="中文站名" value="{{ site_name }}">
+                </div>
+                <div class="col-md-2 col-sm-4 mb-2">
+                    <input type="text" name="cell_name" class="form-control form-control-sm" placeholder="归属小区名称" value="{{ cell_name }}">
+                </div>
+                <div class="col-md-2 col-sm-4 mb-2">
+                    <input type="text" name="device_serial" class="form-control form-control-sm" placeholder="设备串号" value="{{ device_serial }}">
+                </div>
+                <div class="col-md-2 col-sm-4 mb-2">
+                    <button type="submit" class="btn btn-primary btn-sm btn-block"><i class="fas fa-search"></i> 搜索</button>
+                    <a href="{{ url_for('online_device_list') }}" class="btn btn-secondary btn-sm btn-block mt-1"><i class="fas fa-redo"></i> 重置</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover table-compact">
+                <thead class="thead-light">
+                    <tr>
+                        <th>厂家</th><th>制式</th><th>设备类型</th><th>网元名称</th><th>中文站名</th><th>归属小区名称</th><th>设备名称</th><th>设备型号</th><th>设备串号</th><th>数据更新日期</th><th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for device in device_list %}
+                    <tr>
+                        <td>{{ device.manufacturer }}</td>
+                        <td>{{ device.network_mode or '-' }}</td>
+                        <td>{{ device.device_type }}</td>
+                        <td>{{ device.ne_name or '-' }}</td>
+                        <td>{{ device.site_name or '-' }}</td>
+                        <td>{{ device.cell_name or '-' }}</td>
+                        <td>{{ device.device_name or '-' }}</td>
+                        <td>{{ device.device_model }}</td>
+                        <td>{{ device.device_serial }}</td>
+                        <td>{{ device.data_update_date.strftime('%Y-%m-%d %H:%M') if device.data_update_date else '-' }}</td>
+                        <td>
+                            <a href="{{ url_for('online_device_edit', id=device.id) }}" class="btn btn-sm btn-edit"><i class="fas fa-edit"></i> 编辑</a>
+                            <a href="{{ url_for('online_device_delete', id=device.id) }}" class="btn btn-sm btn-delete" onclick="return confirm('确定删除吗？')"><i class="fas fa-trash"></i> 删除</a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="11" class="text-center text-muted py-3">暂无数据，请点击"新增在网设备"或"导入Excel"添加</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if pagination.pages > 1 %}
+        <nav aria-label="Page navigation">
+            <ul class="pagination pagination-sm justify-content-center mt-3">
+                <li class="page-item {{ 'disabled' if not pagination.has_prev }}">
+                    <a class="page-link" href="{{ url_for('online_device_list', page=pagination.prev_num, manufacturer=manufacturer, ne_name=ne_name, site_name=site_name, cell_name=cell_name, device_serial=device_serial) if pagination.has_prev else '#' }}">上一页</a>
+                </li>
+                {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                    {% if page_num %}
+                        <li class="page-item {{ 'active' if page_num == pagination.page }}">
+                            <a class="page-link" href="{{ url_for('online_device_list', page=page_num, manufacturer=manufacturer, ne_name=ne_name, site_name=site_name, cell_name=cell_name, device_serial=device_serial) }}">{{ page_num }}</a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                {% endfor %}
+                <li class="page-item {{ 'disabled' if not pagination.has_next }}">
+                    <a class="page-link" href="{{ url_for('online_device_list', page=pagination.next_num, manufacturer=manufacturer, ne_name=ne_name, site_name=site_name, cell_name=cell_name, device_serial=device_serial) if pagination.has_next else '#' }}">下一页</a>
+                </li>
+            </ul>
+        </nav>
+        <div class="text-center text-muted small mt-2">
+            显示第 {{ pagination.first }} - {{ pagination.last }} 条，共 {{ pagination.total }} 条记录
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const table = document.querySelector('.table-compact');
+    if (!table) return;
+
+    const thElements = table.querySelectorAll('th');
+    let currentTh = null;
+    let startX = 0;
+    let startWidth = 0;
+
+    thElements.forEach(th => {
+        th.addEventListener('mousedown', function(e) {
+            const rect = th.getBoundingClientRect();
+            const isNearRightEdge = e.clientX > rect.right - 5;
+            if (isNearRightEdge) {
+                currentTh = th;
+                startX = e.clientX;
+                startWidth = rect.width;
+                th.classList.add('resizing');
+                e.preventDefault();
+            }
+        });
+    });
+
+    document.addEventListener('mousemove', function(e) {
+        if (!currentTh) return;
+        const diff = e.clientX - startX;
+        const newWidth = Math.max(50, startWidth + diff);
+        currentTh.style.width = newWidth + 'px';
+        currentTh.style.cursor = 'col-resize';
+    });
+
+    document.addEventListener('mouseup', function() {
+        if (currentTh) {
+            currentTh.classList.remove('resizing');
+            currentTh = null;
+        }
+    });
+});
+</script>
+{% endblock %}

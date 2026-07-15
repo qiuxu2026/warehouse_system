@@ -1,0 +1,364 @@
+{% extends "base.html" %}
+{% block title %}出库设备管理{% endblock %}
+{% block header %}出库设备管理{% endblock %}
+{% block content %}
+<style>
+.table-compact {
+    font-size: 0.8rem;
+    table-layout: fixed;
+}
+.table-compact th,
+.table-compact td {
+    padding: 0.3rem 0.5rem;
+    line-height: 1.1;
+    vertical-align: middle;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.table-compact th {
+    font-weight: 600;
+    background-color: #f8f9fa;
+    position: relative;
+    user-select: none;
+}
+.table-compact td {
+    max-width: 0;
+}
+.table-compact th::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 5px;
+    cursor: col-resize;
+    background: transparent;
+}
+.table-compact th:hover::after {
+    background: #007bff;
+}
+.table-compact th.resizing::after {
+    background: #0056b3;
+}
+.table-compact .btn-sm {
+    padding: 0.15rem 0.4rem;
+    font-size: 0.75rem;
+    line-height: 1;
+    white-space: nowrap;
+}
+.table-compact .badge {
+    font-size: 0.7rem;
+    padding: 0.2rem 0.35rem;
+    line-height: 1;
+}
+.table-compact tbody tr:hover {
+    background-color: #f8f9fa;
+}
+.table-compact td .btn {
+    margin-right: 0.25rem;
+}
+.table-compact td .btn:last-child {
+    margin-right: 0;
+}
+</style>
+<div class="card">
+    <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <h4 class="mb-0">出库设备列表</h4>
+            <div>
+                <form method="POST" action="{{ url_for('warehouse_outbound_delete_all') }}" style="display: inline;" onsubmit="return confirm('确认删除全部出库设备数据？此操作不可恢复！');">
+                    <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-trash-alt"></i> 一键删除全部</button>
+                </form>
+                <a href="{{ url_for('warehouse_index') }}" class="btn btn-secondary btn-sm">
+                    <i class="fas fa-arrow-left"></i> 返回仓库管理
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="card-body">
+        <!-- 批量操作工具栏 -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <button type="button" class="btn btn-outline-primary btn-sm" onclick="selectAll()">全选</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="deselectAll()">取消全选</button>
+            </div>
+            <div>
+                <button type="button" class="btn btn-success btn-sm mr-2" data-toggle="modal" data-target="#transferModal">
+                    <i class="fas fa-exchange-alt"></i> 批量调拨
+                </button>
+                <a href="{{ url_for('warehouse_outbound_export') }}" class="btn btn-info btn-sm">
+                    <i class="fas fa-download"></i> 批量导出
+                </a>
+                <form method="POST" action="{{ url_for('warehouse_outbound_import') }}" enctype="multipart/form-data" style="display: inline;">
+                    <label class="btn btn-warning btn-sm mb-0">
+                        <i class="fas fa-upload"></i> 批量导入
+                        <input type="file" name="file" id="outbound-import-file" style="display: none;" accept=".xlsx,.xls" onchange="this.form.submit()">
+                    </label>
+                </form>
+            </div>
+        </div>
+
+        <!-- 搜索框 -->
+        <div class="search-box">
+            <form method="GET" class="row">
+                <div class="col-md-3">
+                    <input type="text" name="manufacturer" class="form-control" placeholder="厂家" value="{{ manufacturer }}">
+                </div>
+                <div class="col-md-3">
+                    <input type="text" name="device_model" class="form-control" placeholder="设备型号" value="{{ device_model }}">
+                </div>
+                <div class="col-md-3">
+                    <input type="text" name="project_manager" class="form-control" placeholder="工程项目经理" value="{{ project_manager }}">
+                </div>
+                <div class="col-md-3">
+                    <input type="text" name="transfer_status" class="form-control" placeholder="调拨情况" value="{{ transfer_status }}">
+                </div>
+                <div class="col-md-12 mt-2">
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-search"></i> 搜索</button>
+                    <a href="{{ url_for('warehouse_outbound_list') }}" class="btn btn-secondary">重置</a>
+                </div>
+            </form>
+        </div>
+
+        <!-- 批量操作表单 -->
+        <form id="batchForm" method="POST" action="{{ url_for('warehouse_outbound_export') }}">
+        
+        <!-- 数据表格 -->
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover table-compact">
+                <thead class="thead-light">
+                    <tr>
+                        <th width="50">选择</th>
+                        <th>设备类型</th>
+                        <th>厂家</th>
+                        <th>设备型号</th>
+                        <th>设备串号</th>
+                        <th>制式</th>
+                        <th>资产编码</th>
+                        <th>是否好件</th>
+                        <th>入库退网站点</th>
+                        <th>入库人</th>
+                        <th>入库时间</th>
+                        <th>领料人</th>
+                        <th>领料人电话</th>
+                        <th>工程项目经理</th>
+                        <th>出库时间</th>
+                        <th>调拨情况</th>
+                        <th>项目编号</th>
+                        <th>利旧复开站点</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for device in outbound_list %}
+                    <tr>
+                        <td>
+                            <input type="checkbox" name="device_ids" value="{{ device.id }}" class="device-checkbox">
+                        </td>
+                        <td>{{ device.board_type }}</td>
+                        <td>{{ device.manufacturer }}</td>
+                        <td>{{ device.device_model }}</td>
+                        <td>{{ device.device_serial }}</td>
+                        <td>{{ device.device_type or '-' }}</td>
+                        <td>{{ device.asset_code or '-' }}</td>
+                        <td>
+                            <span class="badge {% if device.is_good == '是' %}badge-success{% else %}badge-danger{% endif %}">
+                                {{ device.is_good }}
+                            </span>
+                        </td>
+                        <td>{{ device.inbound_site or '-' }}</td>
+                        <td>{{ device.inbound_person or '-' }}</td>
+                        <td>{{ device.inbound_time.strftime('%Y-%m-%d') if device.inbound_time else '-' }}</td>
+                        <td>{{ device.receiver }}</td>
+                        <td>{{ device.receiver_phone or '-' }}</td>
+                        <td>{{ device.project_manager or '-' }}</td>
+                        <td>{{ device.outbound_time.strftime('%Y-%m-%d') if device.outbound_time else '-' }}</td>
+                        <td>{{ device.transfer_status or '-' }}</td>
+                        <td>{{ device.project_number or '-' }}</td>
+                        <td>{{ device.reuse_site or '-' }}</td>
+                        <td>
+                            <a href="{{ url_for('warehouse_outbound_edit', id=device.id) }}" class="btn btn-sm btn-edit">
+                                <i class="fas fa-edit"></i> 编辑
+                            </a>
+                            <a href="{{ url_for('warehouse_outbound_delete', id=device.id) }}" class="btn btn-sm btn-delete" onclick="return confirm('确定删除吗？')">
+                                <i class="fas fa-trash"></i> 删除
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="19" class="text-center">暂无出库设备数据</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- 分页控件 -->
+        {% if pagination.pages > 1 %}
+        <nav aria-label="Page navigation">
+            <ul class="pagination pagination-sm justify-content-center mt-3">
+                {% if pagination.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('warehouse_outbound_list', page=pagination.prev_num, manufacturer=manufacturer, device_model=device_model, project_manager=project_manager, transfer_status=transfer_status) }}">上一页</a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link">上一页</span>
+                </li>
+                {% endif %}
+                
+                {% for page_num in pagination.iter_pages() %}
+                    {% if page_num %}
+                        {% if page_num == pagination.page %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_num }}</span>
+                        </li>
+                        {% else %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('warehouse_outbound_list', page=page_num, manufacturer=manufacturer, device_model=device_model, project_manager=project_manager, transfer_status=transfer_status) }}">{{ page_num }}</a>
+                        </li>
+                        {% endif %}
+                    {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">...</span>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if pagination.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('warehouse_outbound_list', page=pagination.next_num, manufacturer=manufacturer, device_model=device_model, project_manager=project_manager, transfer_status=transfer_status) }}">下一页</a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link">下一页</span>
+                </li>
+                {% endif %}
+            </ul>
+            <div class="text-center text-muted small">
+                显示第 {{ pagination.first }} - {{ pagination.last }} 条，共 {{ pagination.total }} 条记录
+            </div>
+        </nav>
+        {% endif %}
+        </form>
+    </div>
+</div>
+
+<script>
+// 表头拖拽调整列宽功能
+document.addEventListener('DOMContentLoaded', function() {
+    const table = document.querySelector('.table-compact');
+    if (!table) return;
+
+    const thElements = table.querySelectorAll('th');
+    let currentTh = null;
+    let startX = 0;
+    let startWidth = 0;
+
+    thElements.forEach(th => {
+        th.addEventListener('mousedown', function(e) {
+            const rect = th.getBoundingClientRect();
+            const isNearRightEdge = e.clientX > rect.right - 5;
+
+            if (isNearRightEdge) {
+                currentTh = th;
+                startX = e.clientX;
+                startWidth = rect.width;
+                th.classList.add('resizing');
+                e.preventDefault();
+            }
+        });
+    });
+
+    document.addEventListener('mousemove', function(e) {
+        if (!currentTh) return;
+
+        const diff = e.clientX - startX;
+        const newWidth = Math.max(50, startWidth + diff);
+        currentTh.style.width = newWidth + 'px';
+        currentTh.style.cursor = 'col-resize';
+    });
+
+    document.addEventListener('mouseup', function() {
+        if (currentTh) {
+            currentTh.classList.remove('resizing');
+            currentTh = null;
+        }
+    });
+});
+
+function selectAll() {
+    const checkboxes = document.querySelectorAll('.device-checkbox');
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = true;
+    });
+}
+
+function deselectAll() {
+    const checkboxes = document.querySelectorAll('.device-checkbox');
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = false;
+    });
+}
+
+function submitTransferForm() {
+    const checkedBoxes = document.querySelectorAll('.device-checkbox:checked');
+    if (checkedBoxes.length === 0) {
+        alert('请至少选择一个设备进行调拨');
+        return false;
+    }
+    
+    const form = document.getElementById('transferForm');
+    const deviceIds = [];
+    checkedBoxes.forEach(checkbox => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'device_ids';
+        input.value = checkbox.value;
+        form.appendChild(input);
+    });
+    
+    return true;
+}
+</script>
+
+<!-- 批量调拨模态框 -->
+<div class="modal fade" id="transferModal" tabindex="-1" role="dialog" aria-labelledby="transferModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="transferModalLabel">批量调拨</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form id="transferForm" method="POST" action="{{ url_for('warehouse_outbound_batch_transfer') }}" onsubmit="return submitTransferForm()">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="transferProjectManager">工程项目经理</label>
+                        <input type="text" class="form-control" id="transferProjectManager" name="project_manager" placeholder="请输入工程项目经理">
+                    </div>
+                    <div class="form-group">
+                        <label for="transferStatus">调拨情况</label>
+                        <input type="text" class="form-control" id="transferStatus" name="transfer_status" placeholder="请输入调拨情况">
+                    </div>
+                    <div class="form-group">
+                        <label for="transferProjectNumber">项目编号</label>
+                        <input type="text" class="form-control" id="transferProjectNumber" name="project_number" placeholder="请输入项目编号">
+                    </div>
+                    <div class="form-group">
+                        <label for="transferReuseSite">利旧复开站点</label>
+                        <input type="text" class="form-control" id="transferReuseSite" name="reuse_site" placeholder="请输入利旧复开站点">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-success">确认调拨</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

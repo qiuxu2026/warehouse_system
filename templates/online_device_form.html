@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block header %}{{ title }}{% endblock %}
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">{{ title }}</h5>
+    </div>
+    <div class="card-body">
+        <form method="POST">
+            <div class="form-row">
+                <div class="form-group col-md-4">
+                    <label for="manufacturer">厂家 <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="manufacturer" name="manufacturer" value="{{ device.manufacturer if device else '' }}" required>
+                </div>
+                <div class="form-group col-md-4">
+                    <label for="network_mode">制式</label>
+                    <input type="text" class="form-control" id="network_mode" name="network_mode" value="{{ device.network_mode if device else '' }}">
+                </div>
+                <div class="form-group col-md-4">
+                    <label for="device_type">设备类型 <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="device_type" name="device_type" value="{{ device.device_type if device else '' }}" required>
+                </div>
+                <div class="form-group col-md-4">
+                    <label for="ne_name">网元名称</label>
+                    <input type="text" class="form-control" id="ne_name" name="ne_name" value="{{ device.ne_name if device else '' }}">
+                </div>
+                <div class="form-group col-md-4">
+                    <label for="site_name">中文站名</label>
+                    <input type="text" class="form-control" id="site_name" name="site_name" value="{{ device.site_name if device else '' }}">
+                </div>
+                <div class="form-group col-md-4">
+                    <label for="cell_name">归属小区名称</label>
+                    <input type="text" class="form-control" id="cell_name" name="cell_name" value="{{ device.cell_name if device else '' }}">
+                </div>
+                <div class="form-group col-md-4">
+                    <label for="device_name">设备名称</label>
+                    <input type="text" class="form-control" id="device_name" name="device_name" value="{{ device.device_name if device else '' }}">
+                </div>
+                <div class="form-group col-md-4">
+                    <label for="device_model">设备型号 <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="device_model" name="device_model" value="{{ device.device_model if device else '' }}" required>
+                </div>
+                <div class="form-group col-md-4">
+                    <label for="device_serial">设备串号 <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="device_serial" name="device_serial" value="{{ device.device_serial if device else '' }}" required>
+                </div>
+            </div>
+            <div class="form-group mt-3">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> 保存</button>
+                <a href="{{ url_for('online_device_list') }}" class="btn btn-secondary"><i class="fas fa-times"></i> 取消</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

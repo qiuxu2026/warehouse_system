@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}板卡基础信息{% endblock %}
+{% block header %}板卡基础信息管理{% endblock %}
+{% block content %}
+<style>
+.table-compact {
+    font-size: 0.8rem;
+}
+.table-compact th,
+.table-compact td {
+    padding: 0.3rem 0.5rem;
+    line-height: 1.1;
+    vertical-align: middle;
+}
+.table-compact th {
+    font-weight: 600;
+    background-color: #f8f9fa;
+}
+.table-compact .btn-sm {
+    padding: 0.15rem 0.4rem;
+    font-size: 0.75rem;
+    line-height: 1;
+}
+.table-compact tbody tr:hover {
+    background-color: #f8f9fa;
+}
+.search-box {
+    margin-bottom: 1rem;
+    padding: 1rem;
+    background-color: #f8f9fa;
+    border-radius: 0.25rem;
+}
+</style>
+
+<div class="card">
+    <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center flex-wrap">
+            <div>
+                <a href="{{ url_for('board_add') }}" class="btn btn-success"><i class="fas fa-plus"></i> 新增板卡</a>
+                <a href="{{ url_for('board_export') }}" class="btn btn-info"><i class="fas fa-download"></i> 导出Excel</a>
+                <form method="POST" action="{{ url_for('board_delete_all') }}" style="display: inline;" onsubmit="return confirm('确认删除全部板卡数据？此操作不可恢复！');">
+                    <button type="submit" class="btn btn-danger"><i class="fas fa-trash-alt"></i> 一键删除全部</button>
+                </form>
+            </div>
+            <form method="POST" action="{{ url_for('board_import') }}" enctype="multipart/form-data" style="display: inline;">
+                <label class="btn btn-warning mb-0">
+                    <i class="fas fa-upload"></i> 导入Excel
+                    <input type="file" name="file" id="import-file" style="display: none;" accept=".xlsx,.xls" onchange="this.form.submit()">
+                </label>
+            </form>
+        </div>
+    </div>
+    <div class="card-body">
+        <!-- 搜索框 -->
+        <div class="search-box">
+            <form method="GET" class="row">
+                <div class="col-md-4"><input type="text" name="manufacturer" class="form-control" placeholder="厂家" value="{{ manufacturer }}"></div>
+                <div class="col-md-4"><input type="text" name="board_type" class="form-control" placeholder="板卡类型" value="{{ board_type }}"></div>
+                <div class="col-md-4"><input type="text" name="board_model" class="form-control" placeholder="板卡型号" value="{{ board_model }}"></div>
+                <div class="col-md-12 mt-2">
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-search"></i> 搜索</button>
+                    <a href="{{ url_for('board_list') }}" class="btn btn-secondary"><i class="fas fa-redo"></i> 重置</a>
+                </div>
+            </form>
+        </div>
+        
+        <!-- 数据表格 -->
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover table-compact">
+                <thead class="thead-light">
+                    <tr>
+                        <th>厂家</th><th>板卡类型</th><th>板卡型号</th><th>制式</th><th>仓库好件数量</th><th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for board in board_list %}
+                    <tr>
+                        <td>{{ board.manufacturer }}</td>
+                        <td>{{ board.board_type }}</td>
+                        <td>{{ board.board_model }}</td>
+                        <td>{{ board.board_capability or '-' }}</td>
+                        <td>{{ board.good_quantity }}</td>
+                        <td>
+                            <a href="{{ url_for('board_edit', id=board.id) }}" class="btn btn-sm btn-edit"><i class="fas fa-edit"></i> 编辑</a>
+                            <a href="{{ url_for('board_delete', id=board.id) }}" class="btn btn-sm btn-delete" onclick="return confirm('确定删除吗？')"><i class="fas fa-trash"></i> 删除</a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="text-center">暂无数据，请点击"新增板卡"添加</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// 页面加载完成后自动聚焦搜索框
+$(document).ready(function() {
+    $('input[name="manufacturer"]').focus();
+});
+</script>
+{% endblock %}

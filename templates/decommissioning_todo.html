@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}代办工单{% endblock %}
+{% block header %}代办工单{% endblock %}
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h6>
+            {% if current_user.role == 'maintenance' %}
+            <span class="badge badge-warning">待处理工单（维护）</span>
+            {% elif current_user.role == 'warehouse_admin' %}
+            <span class="badge badge-info">待审核工单（仓库管理员）</span>
+            {% else %}
+            <span class="badge badge-secondary">全部工单</span>
+            {% endif %}
+        </h6>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-sm mb-0">
+                <thead class="thead-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>工单标题</th>
+                        <th>拆除单位</th>
+                        <th>派单时间</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if work_orders %}
+                    {% for wo in work_orders %}
+                    <tr>
+                        <td>{{ wo.id }}</td>
+                        <td>{{ wo.title }}</td>
+                        <td>{{ wo.demolition_unit }}</td>
+                        <td>{{ wo.dispatch_time.strftime('%Y-%m-%d %H:%M') if wo.dispatch_time else '' }}</td>
+                        <td>
+                            {% if wo.status == 'pending_maintenance' %}
+                            <span class="badge badge-warning">待维护处理</span>
+                            {% elif wo.status == 'pending_review' %}
+                            <span class="badge badge-info">待仓库管理员审核</span>
+                            {% elif wo.status == 'approved' %}
+                            <span class="badge badge-success">已归档</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('decommissioning_todo_detail', work_order_id=wo.id) }}" class="btn btn-primary btn-sm"><i class="fas fa-eye"></i> 详情</a>
+                            {% if current_user.role == 'admin' %}
+                            <a href="{{ url_for('decommissioning_todo_delete', work_order_id=wo.id) }}" class="btn btn-danger btn-sm" onclick="return confirm('确定删除该工单？')"><i class="fas fa-trash"></i></a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-3">暂无代办工单</td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

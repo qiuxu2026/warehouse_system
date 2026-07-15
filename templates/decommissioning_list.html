@@ -1,0 +1,342 @@
+{% extends "base.html" %}
+{% block title %}退网设备管理{% endblock %}
+{% block header %}退网设备管理{% endblock %}
+{% block content %}
+<style>
+.table-compact {
+    font-size: 0.8rem;
+    table-layout: fixed;
+}
+.table-compact th,
+.table-compact td {
+    padding: 0.3rem 0.5rem;
+    line-height: 1.1;
+    vertical-align: middle;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.table-compact th {
+    font-weight: 600;
+    background-color: #f8f9fa;
+    position: relative;
+    user-select: none;
+}
+.table-compact td {
+    max-width: 0;
+}
+.table-compact th::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 5px;
+    cursor: col-resize;
+    background: transparent;
+}
+.table-compact th:hover::after {
+    background: #007bff;
+}
+.table-compact th.resizing::after {
+    background: #0056b3;
+}
+.table-compact .btn-sm {
+    padding: 0.15rem 0.4rem;
+    font-size: 0.75rem;
+    line-height: 1;
+    white-space: nowrap;
+}
+.table-compact tbody tr:hover {
+    background-color: #f8f9fa;
+}
+.table-compact td .btn {
+    margin-right: 0.25rem;
+}
+.table-compact td .btn:last-child {
+    margin-right: 0;
+}
+.search-box {
+    margin-bottom: 1rem;
+    padding: 1rem;
+    background-color: #f8f9fa;
+    border-radius: 0.25rem;
+}
+.pagination {
+    margin-bottom: 0;
+}
+.status-badge {
+    display: inline-block;
+    padding: 0.15rem 0.4rem;
+    border-radius: 3px;
+    font-size: 0.75rem;
+    white-space: nowrap;
+}
+.status-online { background: #d4edda; color: #155724; }
+.status-inbound { background: #d1ecf1; color: #0c5460; }
+.status-dispatched { background: #cce5ff; color: #004085; }
+.status-pending { background: #e2e3e5; color: #383d41; }
+.status-other { background: #fff3cd; color: #856404; }
+</style>
+<div class="card">
+    <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center flex-wrap">
+            <div>
+                <a href="{{ url_for('decommissioning_add') }}" class="btn btn-success btn-sm"><i class="fas fa-plus"></i> 新增退网设备</a>
+                <a href="{{ url_for('decommissioning_export') }}" class="btn btn-info btn-sm"><i class="fas fa-download"></i> 导出Excel</a>
+                <form method="POST" action="{{ url_for('decommissioning_import') }}" enctype="multipart/form-data" style="display: inline;">
+                    <label class="btn btn-warning btn-sm mb-0">
+                        <i class="fas fa-upload"></i> 导入Excel
+                        <input type="file" name="file" style="display: none;" accept=".xlsx,.xls" onchange="this.form.submit()">
+                    </label>
+                </form>
+                <button class="btn btn-primary btn-sm" onclick="showDispatchModal()"><i class="fas fa-paper-plane"></i> 派单</button>
+                <button class="btn btn-outline-danger btn-sm" onclick="batchDelete()"><i class="fas fa-trash"></i> 批量删除</button>
+            </div>
+            <form method="POST" action="{{ url_for('decommissioning_delete_all') }}" onsubmit="return confirm('确定要删除所有退网设备数据吗？此操作不可恢复！');">
+                <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-skull"></i> 一键删除全部数据</button>
+            </form>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="search-box">
+            <form method="GET" class="row">
+                <div class="col-md-2 col-sm-4 mb-2">
+                    <input type="date" name="start_date" class="form-control form-control-sm" placeholder="退网时间从" value="{{ start_date }}" title="退网时间从">
+                </div>
+                <div class="col-md-2 col-sm-4 mb-2">
+                    <input type="date" name="end_date" class="form-control form-control-sm" placeholder="退网时间至" value="{{ end_date }}" title="退网时间至">
+                </div>
+                <div class="col-md-2 col-sm-4 mb-2">
+                    <input type="text" name="province_name" class="form-control form-control-sm" placeholder="省内名称" value="{{ province_name }}">
+                </div>
+                <div class="col-md-2 col-sm-4 mb-2">
+                    <input type="text" name="manufacturer" class="form-control form-control-sm" placeholder="设备厂家" value="{{ manufacturer }}">
+                </div>
+                <div class="col-md-2 col-sm-4 mb-2">
+                    <input type="text" name="device_model" class="form-control form-control-sm" placeholder="设备型号" value="{{ device_model }}">
+                </div>
+                <div class="col-md-2 col-sm-4 mb-2">
+                    <input type="text" name="device_serial" class="form-control form-control-sm" placeholder="设备串号" value="{{ device_serial }}">
+                </div>
+                <div class="col-md-2 col-sm-4 mb-2">
+                    <input type="text" name="current_status" class="form-control form-control-sm" placeholder="当前设备状态" value="{{ current_status }}">
+                </div>
+                <div class="col-md-2 col-sm-4 mb-2">
+                    <button type="submit" class="btn btn-primary btn-sm btn-block"><i class="fas fa-search"></i> 搜索</button>
+                    <a href="{{ url_for('decommissioning_list') }}" class="btn btn-secondary btn-sm btn-block mt-1"><i class="fas fa-redo"></i> 重置</a>
+                </div>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover table-compact">
+                <thead class="thead-light">
+                    <tr>
+                        <th style="width:35px;"><input type="checkbox" id="selectAll" onclick="toggleSelectAll()" title="全选"></th>
+                        <th>退网类型</th><th>设备类型</th><th>区县</th><th>制式</th><th>退网时间</th>
+                        <th>网管网元名称</th><th>省内名称</th><th>厂家</th><th>退网评估</th>
+                        <th>中台编号</th><th>资管退网工单</th><th>设备型号</th><th>设备串号</th>
+                        <th>当前设备状态</th><th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for device in device_list %}
+                    {% set serial = (device.device_serial or '')|trim %}
+                    {% set in_online = serial and serial in online_serials %}
+                    {% set in_inbound = serial and serial in inbound_serials %}
+                    {% set stored_status = device.current_status or '' %}
+                    {% if stored_status.startswith('已派单') %}
+                        {% set display_status = stored_status %}
+                    {% elif in_online and in_inbound %}
+                        {% set display_status = '在网运行/已入库待核实' %}
+                    {% elif in_online %}
+                        {% set display_status = '在网运行' %}
+                    {% elif in_inbound %}
+                        {% set display_status = '已入库' %}
+                    {% else %}
+                        {% set display_status = '退网待拆-未派单' %}
+                    {% endif %}
+                    <tr>
+                        <td><input type="checkbox" class="device-checkbox" value="{{ device.id }}"></td>
+                        <td>{{ device.decommission_type or '-' }}</td>
+                        <td>{{ device.device_type or '-' }}</td>
+                        <td>{{ device.district or '-' }}</td>
+                        <td>{{ device.category or '-' }}</td>
+                        <td>{{ device.decommission_time.strftime('%Y-%m-%d') if device.decommission_time else '-' }}</td>
+                        <td>{{ device.ne_name or '-' }}</td>
+                        <td>{{ device.province_name or '-' }}</td>
+                        <td>{{ device.manufacturer or '-' }}</td>
+                        <td>{{ device.decommission_evaluation or '-' }}</td>
+                        <td>{{ device.platform_number or '-' }}</td>
+                        <td>{{ device.asset_work_order or '-' }}</td>
+                        <td>{{ device.device_model or '-' }}</td>
+                        <td>{{ device.device_serial or '-' }}</td>
+                        <td>
+                            {% if '在网运行' in display_status %}
+                            <span class="status-badge status-online">{{ display_status }}</span>
+                            {% elif '已入库' in display_status %}
+                            <span class="status-badge status-inbound">{{ display_status }}</span>
+                            {% elif '已派单' in display_status %}
+                            <span class="status-badge status-dispatched">{{ display_status }}</span>
+                            {% elif '未派单' in display_status %}
+                            <span class="status-badge status-pending">{{ display_status }}</span>
+                            {% else %}
+                            <span class="status-badge status-other">{{ display_status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('decommissioning_edit', id=device.id) }}" class="btn btn-sm btn-edit"><i class="fas fa-edit"></i> 编辑</a>
+                            <a href="{{ url_for('decommissioning_delete', id=device.id) }}" class="btn btn-sm btn-delete" onclick="return confirm('确定删除吗？')"><i class="fas fa-trash"></i> 删除</a>
+                            <button class="btn btn-sm btn-primary" onclick="dispatchSingle({{ device.id }})"><i class="fas fa-paper-plane"></i> 派单</button>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="16" class="text-center text-muted py-3">暂无数据，请点击"新增退网设备"或"导入Excel"添加</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if pagination and pagination.pages > 1 %}
+        <nav aria-label="Page navigation">
+            <ul class="pagination pagination-sm justify-content-center mt-3">
+                <li class="page-item {{ 'disabled' if not pagination.has_prev }}">
+                    <a class="page-link" href="{{ url_for('decommissioning_list', page=pagination.prev_num, start_date=start_date, end_date=end_date, province_name=province_name, manufacturer=manufacturer, device_model=device_model, device_serial=device_serial, current_status=current_status) if pagination.has_prev else '#' }}">上一页</a>
+                </li>
+                {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                    {% if page_num %}
+                        <li class="page-item {{ 'active' if page_num == pagination.page }}">
+                            <a class="page-link" href="{{ url_for('decommissioning_list', page=page_num, start_date=start_date, end_date=end_date, province_name=province_name, manufacturer=manufacturer, device_model=device_model, device_serial=device_serial, current_status=current_status) }}">{{ page_num }}</a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                {% endfor %}
+                <li class="page-item {{ 'disabled' if not pagination.has_next }}">
+                    <a class="page-link" href="{{ url_for('decommissioning_list', page=pagination.next_num, start_date=start_date, end_date=end_date, province_name=province_name, manufacturer=manufacturer, device_model=device_model, device_serial=device_serial, current_status=current_status) if pagination.has_next else '#' }}">下一页</a>
+                </li>
+            </ul>
+        </nav>
+        <div class="text-center text-muted small mt-2">
+            显示第 {{ pagination.first }} - {{ pagination.last }} 条，共 {{ pagination.total }} 条记录
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 派单弹窗 -->
+<div class="modal fade" id="dispatchModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('decommissioning_dispatch') }}">
+                <div class="modal-header bg-primary text-white">
+                    <h6 class="modal-title"><i class="fas fa-paper-plane"></i> 派单</h6>
+                    <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="device_ids" id="dispatchDeviceIds">
+                    <div class="form-group">
+                        <label>选择拆除单位 <span class="text-danger">*</span></label>
+                        <select name="demolition_unit" class="form-control form-control-sm" required>
+                            <option value="">请选择拆除单位</option>
+                            <option value="中时讯-天宁">中时讯-天宁</option>
+                            <option value="中时讯-钟楼">中时讯-钟楼</option>
+                            <option value="中时讯-经开">中时讯-经开</option>
+                            <option value="南京嘉环-新北">南京嘉环-新北</option>
+                            <option value="南京嘉环-金坛">南京嘉环-金坛</option>
+                            <option value="浙江和勤-武进">浙江和勤-武进</option>
+                            <option value="浙江和勤-溧阳">浙江和勤-溧阳</option>
+                            <option value="零星">零星</option>
+                        </select>
+                    </div>
+                    <p class="text-muted small mb-0">已选择 <strong id="selectedCount">0</strong> 台设备</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary btn-sm">确认派单</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 批量删除表单 -->
+<form id="batchDeleteForm" method="POST" action="{{ url_for('decommissioning_batch_delete') }}" style="display:none;">
+    <input type="hidden" name="device_ids" id="batchDeleteIds">
+</form>
+
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const table = document.querySelector('.table-compact');
+    if (!table) return;
+
+    const thElements = table.querySelectorAll('th');
+    let currentTh = null;
+    let startX = 0;
+    let startWidth = 0;
+
+    thElements.forEach(th => {
+        th.addEventListener('mousedown', function(e) {
+            const rect = th.getBoundingClientRect();
+            const isNearRightEdge = e.clientX > rect.right - 5;
+            if (isNearRightEdge) {
+                currentTh = th;
+                startX = e.clientX;
+                startWidth = rect.width;
+                th.classList.add('resizing');
+                e.preventDefault();
+            }
+        });
+    });
+
+    document.addEventListener('mousemove', function(e) {
+        if (!currentTh) return;
+        const diff = e.clientX - startX;
+        const newWidth = Math.max(50, startWidth + diff);
+        currentTh.style.width = newWidth + 'px';
+        currentTh.style.cursor = 'col-resize';
+    });
+
+    document.addEventListener('mouseup', function() {
+        if (currentTh) {
+            currentTh.classList.remove('resizing');
+            currentTh = null;
+        }
+    });
+});
+
+function toggleSelectAll() {
+    var checked = document.getElementById('selectAll').checked;
+    document.querySelectorAll('.device-checkbox').forEach(cb => cb.checked = checked);
+}
+
+function getSelectedIds() {
+    var ids = [];
+    document.querySelectorAll('.device-checkbox:checked').forEach(cb => ids.push(cb.value));
+    return ids;
+}
+
+function batchDelete() {
+    var ids = getSelectedIds();
+    if (ids.length === 0) { alert('请先选择设备'); return; }
+    if (!confirm('确定删除选中的 ' + ids.length + ' 条设备？')) return;
+    document.getElementById('batchDeleteIds').value = ids.join(',');
+    document.getElementById('batchDeleteForm').submit();
+}
+
+function showDispatchModal() {
+    var ids = getSelectedIds();
+    if (ids.length === 0) { alert('请先选择要派单的设备'); return; }
+    document.getElementById('dispatchDeviceIds').value = ids.join(',');
+    document.getElementById('selectedCount').textContent = ids.length;
+    $('#dispatchModal').modal('show');
+}
+
+function dispatchSingle(deviceId) {
+    document.getElementById('dispatchDeviceIds').value = deviceId;
+    document.getElementById('selectedCount').textContent = '1';
+    $('#dispatchModal').modal('show');
+}
+</script>
+{% endblock %}

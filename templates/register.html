@@ -1,0 +1,153 @@
+{% extends "guest_base.html" %}
+{% block title %}用户注册 - 仓库管理系统{% endblock %}
+{% block content %}
+<style>
+.role-card {
+    border: 2px solid #dee2e6;
+    border-radius: 12px;
+    padding: 1.5rem 1rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-bottom: 1rem;
+    height: 100%;
+}
+.role-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+}
+.role-card.selected {
+    border-color: #007bff;
+    background: #f0f7ff;
+    box-shadow: 0 0 0 3px rgba(0,123,255,0.2);
+}
+.role-card .role-icon {
+    font-size: 2.5rem;
+    margin-bottom: 0.8rem;
+}
+.role-card .role-name {
+    font-weight: 700;
+    font-size: 1.1rem;
+    margin-bottom: 0.5rem;
+}
+.role-card .role-desc {
+    font-size: 0.8rem;
+    color: #6c757d;
+    line-height: 1.5;
+}
+.role-card.card-admin { border-left: 4px solid #dc3545; }
+.role-card.card-engineering { border-left: 4px solid #28a745; }
+.role-card.card-maintenance { border-left: 4px solid #ffc107; }
+.role-card.card-warehouse_admin { border-left: 4px solid #17a2b8; }
+.role-card.card-admin .role-icon { color: #dc3545; }
+.role-card.card-engineering .role-icon { color: #28a745; }
+.role-card.card-maintenance .role-icon { color: #f0ad4e; }
+.role-card.card-warehouse_admin .role-icon { color: #17a2b8; }
+.role-card.card-admin.selected { border-color: #dc3545; background: #fff5f5; box-shadow: 0 0 0 3px rgba(220,53,69,0.2); }
+.role-card.card-engineering.selected { border-color: #28a745; background: #f0fff4; box-shadow: 0 0 0 3px rgba(40,167,69,0.2); }
+.role-card.card-maintenance.selected { border-color: #ffc107; background: #fffdf0; box-shadow: 0 0 0 3px rgba(255,193,7,0.2); }
+.role-card.card-warehouse_admin.selected { border-color: #17a2b8; background: #f0f9fb; box-shadow: 0 0 0 3px rgba(23,162,184,0.2); }
+.role-badge {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 20px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    margin-top: 0.5rem;
+}
+.badge-admin { background: #fce4e4; color: #dc3545; }
+.badge-engineering { background: #d4edda; color: #28a745; }
+.badge-maintenance { background: #fff3cd; color: #856404; }
+.badge-warehouse_admin { background: #d1ecf1; color: #0c5460; }
+</style>
+<div class="row justify-content-center">
+    <div class="col-lg-10 col-md-11">
+        <div class="card">
+            <div class="card-header text-center bg-gradient-primary text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                <h3><i class="fas fa-user-plus"></i> 用户注册</h3>
+                <p class="mb-0 small">请选择您的账号权限类型</p>
+            </div>
+            <div class="card-body">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} alert-dismissible fade show">
+                                {{ message }}
+                                <button type="button" class="close" data-dismiss="alert">&times;</button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+                <form method="POST" id="registerForm">
+                    <input type="hidden" name="role" id="selectedRole" value="">
+                    <div class="form-group">
+                        <label><i class="fas fa-user"></i> 用户名</label>
+                        <input type="text" name="username" class="form-control" placeholder="请输入用户名" required autofocus>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-id-card"></i> 真实姓名</label>
+                        <input type="text" name="realname" class="form-control" placeholder="请输入真实姓名（选填）">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-lock"></i> 密码</label>
+                        <input type="password" name="password" class="form-control" placeholder="请输入密码（至少6位）" required minlength="6">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-shield-alt"></i> 选择权限类型 <span class="text-danger">*</span></label>
+                        <div class="row">
+                            <div class="col-md-3 col-sm-6">
+                                <div class="role-card card-admin" data-role="admin" onclick="selectRole('admin', this)">
+                                    <div class="role-icon"><i class="fas fa-crown"></i></div>
+                                    <div class="role-name">网优</div>
+                                    <div class="role-desc">拥有系统全部权限，可进行所有模块的增删改查及导入导出操作</div>
+                                    <span class="role-badge badge-admin">Root 权限</span>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-sm-6">
+                                <div class="role-card card-engineering" data-role="engineering" onclick="selectRole('engineering', this)">
+                                    <div class="role-icon"><i class="fas fa-eye"></i></div>
+                                    <div class="role-name">工程</div>
+                                    <div class="role-desc">拥有查看和导出Excel权限，可浏览所有模块数据但无法修改</div>
+                                    <span class="role-badge badge-engineering">只读 + 导出</span>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-sm-6">
+                                <div class="role-card card-maintenance" data-role="maintenance" onclick="selectRole('maintenance', this)">
+                                    <div class="role-icon"><i class="fas fa-tools"></i></div>
+                                    <div class="role-name">维护</div>
+                                    <div class="role-desc">仓库管理和退网设备管理全部权限，其他模块仅可查看和导出</div>
+                                    <span class="role-badge badge-maintenance">仓库 + 退网</span>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-sm-6">
+                                <div class="role-card card-warehouse_admin" data-role="warehouse_admin" onclick="selectRole('warehouse_admin', this)">
+                                    <div class="role-icon"><i class="fas fa-warehouse"></i></div>
+                                    <div class="role-name">仓库管理员</div>
+                                    <div class="role-desc">仓库管理和退网设备管理全部权限，其他模块仅可查看和导出</div>
+                                    <span class="role-badge badge-warehouse_admin">仓库 + 退网</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block btn-lg" id="submitBtn" disabled>
+                        <i class="fas fa-check-circle"></i> 注册
+                    </button>
+                </form>
+                <p class="mt-3 text-center">
+                    已有账号？<a href="{{ url_for('login') }}">去登录</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function selectRole(role, el) {
+    document.querySelectorAll('.role-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('selectedRole').value = role;
+    document.getElementById('submitBtn').disabled = false;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="content-wrapper">
+    <div class="content-header">
+        <div class="container-fluid">
+            <h5 class="mt-2"><i class="fas fa-trash-alt"></i> {{ title }}</h5>
+        </div>
+    </div>
+    <div class="content">
+        <div class="container-fluid">
+            <div class="card">
+                <div class="card-body">
+                    <form method="POST">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>退网类型</label>
+                                    <input type="text" name="decommission_type" class="form-control" value="{{ device.decommission_type if device else '' }}">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>设备类型</label>
+                                    <input type="text" name="device_type" class="form-control" value="{{ device.device_type if device else '' }}">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>区县</label>
+                                    <input type="text" name="district" class="form-control" value="{{ device.district if device else '' }}">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>制式</label>
+                                    <input type="text" name="category" class="form-control" value="{{ device.category if device else '' }}">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>退网时间</label>
+                                    <input type="date" name="decommission_time" class="form-control" value="{{ device.decommission_time.strftime('%Y-%m-%d') if device and device.decommission_time else '' }}">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>网管中网元名称（小区/基站）</label>
+                                    <input type="text" name="ne_name" class="form-control" value="{{ device.ne_name if device else '' }}">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>省内名称（小区/基站）</label>
+                                    <input type="text" name="province_name" class="form-control" value="{{ device.province_name if device else '' }}">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>厂家</label>
+                                    <input type="text" name="manufacturer" class="form-control" value="{{ device.manufacturer if device else '' }}">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>退网评估</label>
+                                    <input type="text" name="decommission_evaluation" class="form-control" value="{{ device.decommission_evaluation if device else '' }}">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>中台编号</label>
+                                    <input type="text" name="platform_number" class="form-control" value="{{ device.platform_number if device else '' }}">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>资管退网工单</label>
+                                    <input type="text" name="asset_work_order" class="form-control" value="{{ device.asset_work_order if device else '' }}">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>设备型号</label>
+                                    <input type="text" name="device_model" class="form-control" value="{{ device.device_model if device else '' }}">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>设备串号</label>
+                                    <input type="text" name="device_serial" class="form-control" value="{{ device.device_serial if device else '' }}">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3">
+                            <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> 保存</button>
+                            <a href="{{ url_for('decommissioning_list') }}" class="btn btn-secondary">取消</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

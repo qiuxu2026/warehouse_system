@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}仓库管理{% endblock %}
+{% block header %}仓库管理系统{% endblock %}
+{% block content %}
+<div class="row">
+    <!-- 入库设备管理模块 -->
+    <div class="col-md-6">
+        <div class="card module-card">
+            <div class="module-header">
+                <h4 class="mb-0"><i class="fas fa-inbox"></i> 入库设备管理</h4>
+            </div>
+            <div class="module-body">
+                <p class="text-muted">管理设备入库流程，包括设备信息录入、库存管理等。</p>
+                <div class="d-flex justify-content-between">
+                    <span class="badge badge-info">当前库存: {{ inbound_count }} 件</span>
+                    <a href="{{ url_for('warehouse_inbound_list') }}" class="btn btn-primary">
+                        <i class="fas fa-arrow-right"></i> 进入管理
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 出库设备管理模块 -->
+    <div class="col-md-6">
+        <div class="card module-card">
+            <div class="module-header">
+                <h4 class="mb-0"><i class="fas fa-outbox"></i> 出库设备管理</h4>
+            </div>
+            <div class="module-body">
+                <p class="text-muted">管理设备出库流程，包括领料登记、项目分配等。</p>
+                <div class="d-flex justify-content-between">
+                    <span class="badge badge-success">已出库: {{ outbound_count }} 件</span>
+                    <a href="{{ url_for('warehouse_outbound_list') }}" class="btn btn-primary">
+                        <i class="fas fa-arrow-right"></i> 进入管理
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 统计信息卡片 -->
+<div class="row mt-4">
+    <div class="col-md-4">
+        <div class="card bg-gradient-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ inbound_count }}</h4>
+                        <p class="mb-0">当前库存设备</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-boxes fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-gradient-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ good_count }}</h4>
+                        <p class="mb-0">好件数量</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-check-circle fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-gradient-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ outbound_count }}</h4>
+                        <p class="mb-0">已出库设备</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-truck fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
